@@ -104,6 +104,13 @@ function onMessageSendHandler(event) {
   }
 }
 
+// Avisa a Outlook que el complemento ya está listo para recibir eventos.
+Office.onReady(function (info) {
+  var d = Office.context && Office.context.diagnostics;
+  anotar("onReady: host=" + (info && info.host) + " plataforma=" + (info && info.platform) +
+         (d ? " versión=" + d.version : ""));
+});
+
 try {
   Office.actions.associate("onNewMessageComposeHandler", onNewMessageComposeHandler);
   Office.actions.associate("onMessageSendHandler", onMessageSendHandler);
