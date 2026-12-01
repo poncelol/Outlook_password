@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <title>Contraseña de envío - eventos</title>
+  <script>
+    try {
+      var l = JSON.parse(localStorage.getItem("contrasena_diag") || "[]");
+      l.push(new Date().toLocaleTimeString() + "  eventos.html abierto");
+      localStorage.setItem("contrasena_diag", JSON.stringify(l.slice(-25)));
+    } catch (e) { }
+  </script>
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script src="eventos.js?v=3"></script>
+  <script src="eventos.js?v=4"></script>
 </head>
 <body></body>
 </html>

@@ -36,6 +36,26 @@
   </form>
   <div id="msg"></div>
 
+  <details id="diag" style="margin-top:24px;font-size:12px">
+    <summary style="cursor:pointer">Diagnóstico</summary>
+    <pre id="diaglog" style="white-space:pre-wrap;background:#f3f4f6;color:#111;padding:8px;border-radius:6px"></pre>
+    <button type="button" id="borrar" style="background:#6b7280;font-size:12px;padding:5px">Borrar diagnóstico</button>
+  </details>
+  <script>
+    function pintarDiag() {
+      var t = "(sin datos)";
+      try { t = JSON.parse(localStorage.getItem("contrasena_diag") || "[]").join("\n") || t; }
+      catch (e) { t = "localStorage no disponible: " + e.message; }
+      document.getElementById("diaglog").textContent = t;
+    }
+    pintarDiag();
+    document.getElementById("diag").addEventListener("toggle", pintarDiag);
+    document.getElementById("borrar").addEventListener("click", function () {
+      try { localStorage.removeItem("contrasena_diag"); } catch (e) { }
+      pintarDiag();
+    });
+  </script>
+
 <script>
   var MAX_INTENTOS = 3, fallos = 0;
   var msg = document.getElementById("msg"), btn = document.getElementById("btn"), pw = document.getElementById("pw");

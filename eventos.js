@@ -5,6 +5,20 @@
 var CLAVE_LOCAL = "contrasena_envio_hasta";   // la escribe el panel al desbloquear
 var ESPERA_MS = 3000;
 
+// Diagnóstico: guarda los últimos pasos para verlos desde el panel.
+function anotar(texto) {
+  try {
+    var log = JSON.parse(localStorage.getItem("contrasena_diag") || "[]");
+    log.push(new Date().toLocaleTimeString() + "  " + texto);
+    localStorage.setItem("contrasena_diag", JSON.stringify(log.slice(-25)));
+  } catch (e) { }
+}
+window.addEventListener && window.addEventListener("error", function (e) {
+  anotar("ERROR JS: " + e.message + " (línea " + e.lineno + ")");
+});
+anotar("eventos.js cargado; Office=" + (typeof Office) +
+       ", actions=" + (typeof Office !== "undefined" && Office.actions ? "sí" : "no"));
+
 function desbloqueoLocal() {
   try {
     var hasta = parseInt(localStorage.getItem(CLAVE_LOCAL) || "0", 10);
@@ -20,8 +34,14 @@ function olvidarDesbloqueo() {
 
 // Al abrir un correo nuevo (o responder / reenviar): barra con el botón "Escribir contraseña".
 function onNewMessageComposeHandler(event) {
+  anotar("Correo nuevo: evento recibido");
   var listo = false;
-  function fin() { if (!listo) { listo = true; event.completed(); } }
+  function fin(r) {
+    if (listo) return;
+    listo = true;
+    anotar("Correo nuevo: barra " + (r && r.status ? r.status + (r.error ? " " + r.error.message : "") : "por tiempo"));
+    event.completed();
+  }
   setTimeout(fin, ESPERA_MS);
   try {
     Office.context.mailbox.item.notificationMessages.addAsync("bloqueo", {
@@ -36,20 +56,24 @@ function onNewMessageComposeHandler(event) {
       }]
     }, fin);
   } catch (e) {
+    anotar("Correo nuevo: excepción " + e.message);
     fin();
   }
 }
 
 // Al dar "Enviar": deja salir el correo solo si fue desbloqueado con la contraseña.
 function onMessageSendHandler(event) {
+  anotar("Enviar: evento recibido");
   var listo = false;
 
-  function decidir(desbloqueado) {
+  function decidir(desbloqueado, origen) {
     if (listo) return;
     listo = true;
+    anotar("Enviar: decisión por " + origen + " -> " + (desbloqueado ? "PERMITIR" : "BLOQUEAR"));
     if (desbloqueado) {
       olvidarDesbloqueo();               // un desbloqueo = un envío
       event.completed({ allowEvent: true });
+      anotar("Enviar: completed(permitir) llamado");
       return;
     }
     var msg = "Este correo necesita contraseña para enviarse. " +
@@ -57,23 +81,33 @@ function onMessageSendHandler(event) {
     try {
       event.completed({ allowEvent: false, errorMessage: msg,
                         cancelLabel: "Escribir contraseña", commandId: "botonContrasena" });
+      anotar("Enviar: completed(bloquear con botón) llamado");
     } catch (e) {
+      anotar("Enviar: completed con botón falló: " + e.message);
       event.completed({ allowEvent: false,
                         errorMessage: msg.replace("Da clic en «Escribir contraseña»",
                                                   "Abre el botón «Contraseña» de la cinta") });
+      anotar("Enviar: completed(bloquear simple) llamado");
     }
   }
 
-  setTimeout(function () { decidir(desbloqueoLocal()); }, ESPERA_MS);
+  setTimeout(function () { decidir(desbloqueoLocal(), "tiempo"); }, ESPERA_MS);
   try {
     Office.context.mailbox.item.sessionData.getAsync("desbloqueado", function (r) {
+      anotar("Enviar: sessionData " + (r ? r.status + " valor=" + r.value : "sin respuesta"));
       var porCorreo = r && r.status === Office.AsyncResultStatus.Succeeded && r.value === "si";
-      decidir(porCorreo || desbloqueoLocal());
+      decidir(porCorreo || desbloqueoLocal(), "sessionData");
     });
   } catch (e) {
-    decidir(desbloqueoLocal());
+    anotar("Enviar: sessionData excepción " + e.message);
+    decidir(desbloqueoLocal(), "excepción");
   }
 }
 
-Office.actions.associate("onNewMessageComposeHandler", onNewMessageComposeHandler);
-Office.actions.associate("onMessageSendHandler", onMessageSendHandler);
+try {
+  Office.actions.associate("onNewMessageComposeHandler", onNewMessageComposeHandler);
+  Office.actions.associate("onMessageSendHandler", onMessageSendHandler);
+  anotar("associate OK");
+} catch (e) {
+  anotar("associate FALLÓ: " + e.message);
+}
