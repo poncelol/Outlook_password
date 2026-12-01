@@ -1,7 +1,26 @@
-// Se ejecuta cada vez que se da "Enviar".
-// Si el correo ya fue desbloqueado con la contraseña (desde el panel), lo deja salir.
-// Si no, lo detiene y ofrece el botón "Escribir contraseña", que abre el panel.
+// Eventos del complemento "Contraseña de envío".
 
+// Al abrir un correo nuevo (o responder / reenviar): muestra una barra arriba
+// del correo con el botón "Escribir contraseña", que abre el panel.
+function onNewMessageComposeHandler(event) {
+  var item = Office.context.mailbox.item;
+  item.notificationMessages.addAsync("bloqueo", {
+    type: Office.MailboxEnums.ItemNotificationMessageType.InsightMessage,
+    message: "🔒 Este correo necesita contraseña para enviarse.",
+    icon: "Icono.16",
+    actions: [{
+      actionText: "Escribir contraseña",
+      actionType: Office.MailboxEnums.ActionType.ShowTaskPane,
+      commandId: "botonContrasena",
+      contextData: "{}"
+    }]
+  }, function () {
+    event.completed();
+  });
+}
+
+// Al dar "Enviar": si el correo ya fue desbloqueado con la contraseña, lo deja salir.
+// Si no, lo detiene y ofrece el botón "Escribir contraseña", que abre el panel.
 function onMessageSendHandler(event) {
   Office.context.mailbox.item.sessionData.getAsync("desbloqueado", function (r) {
     if (r.status === Office.AsyncResultStatus.Succeeded && r.value === "si") {
@@ -18,4 +37,5 @@ function onMessageSendHandler(event) {
   });
 }
 
+Office.actions.associate("onNewMessageComposeHandler", onNewMessageComposeHandler);
 Office.actions.associate("onMessageSendHandler", onMessageSendHandler);

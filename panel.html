@@ -66,6 +66,15 @@
       Office.context.mailbox.item.sessionData.setAsync("desbloqueado", "si", function (r) {
         if (r.status === Office.AsyncResultStatus.Succeeded) {
           mostrar("✅ Desbloqueado. Ya puedes dar Enviar.", "ok");
+          var notif = Office.context.mailbox.item.notificationMessages;
+          notif.removeAsync("bloqueo", function () {
+            notif.addAsync("desbloqueado", {
+              type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
+              message: "✅ Correo desbloqueado: ya puedes enviarlo.",
+              icon: "Icono.16",
+              persistent: false
+            });
+          });
         } else {
           mostrar("No se pudo desbloquear: " + r.error.message, "err");
         }
