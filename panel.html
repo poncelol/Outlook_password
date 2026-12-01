@@ -63,22 +63,31 @@
     var h = await sha256(CONFIG.sal + pw.value);
     pw.value = "";
     if (h === CONFIG.hash) {
-      Office.context.mailbox.item.sessionData.setAsync("desbloqueado", "si", function (r) {
-        if (r.status === Office.AsyncResultStatus.Succeeded) {
-          mostrar("✅ Desbloqueado. Ya puedes dar Enviar.", "ok");
-          var notif = Office.context.mailbox.item.notificationMessages;
-          notif.removeAsync("bloqueo", function () {
-            notif.addAsync("desbloqueado", {
-              type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
-              message: "✅ Correo desbloqueado: ya puedes enviarlo.",
-              icon: "Icono.16",
-              persistent: false
-            });
+      var local = false;
+      try { localStorage.setItem("contrasena_envio_hasta", String(Date.now() + 10 * 60 * 1000)); local = true; } catch (e2) { }
+      if (local) mostrar("✅ Desbloqueado. Ya puedes dar Enviar.", "ok");
+      try {
+        Office.context.mailbox.item.sessionData.setAsync("desbloqueado", "si", function (r) {
+          if (r.status === Office.AsyncResultStatus.Succeeded) {
+            mostrar("✅ Desbloqueado. Ya puedes dar Enviar.", "ok");
+          } else if (!local) {
+            mostrar("No se pudo desbloquear: " + r.error.message, "err");
+          }
+        });
+      } catch (e3) {
+        if (!local) mostrar("No se pudo desbloquear: " + e3.message, "err");
+      }
+      try {
+        var notif = Office.context.mailbox.item.notificationMessages;
+        notif.removeAsync("bloqueo", function () {
+          notif.addAsync("desbloqueado", {
+            type: Office.MailboxEnums.ItemNotificationMessageType.InformationalMessage,
+            message: "✅ Correo desbloqueado: ya puedes enviarlo.",
+            icon: "Icono.16",
+            persistent: false
           });
-        } else {
-          mostrar("No se pudo desbloquear: " + r.error.message, "err");
-        }
-      });
+        });
+      } catch (e4) { }
     } else {
       fallos++;
       if (fallos >= MAX_INTENTOS) {
