@@ -105,11 +105,24 @@ function onMessageSendHandler(event) {
 }
 
 // Avisa a Outlook que el complemento ya está listo para recibir eventos.
-Office.onReady(function (info) {
-  var d = Office.context && Office.context.diagnostics;
-  anotar("onReady: host=" + (info && info.host) + " plataforma=" + (info && info.platform) +
-         (d ? " versión=" + d.version : ""));
+var mensajes = 0;
+window.addEventListener("message", function (e) {
+  mensajes++;
+  if (mensajes <= 3) anotar("mensaje de " + e.origin + " (#" + mensajes + ")");
 });
+window.addEventListener("unhandledrejection", function (e) {
+  anotar("PROMESA RECHAZADA: " + (e.reason && e.reason.message || e.reason));
+});
+setTimeout(function () { anotar("a los 5s: mensajes recibidos=" + mensajes); }, 5000);
+try {
+  Office.onReady(function (info) {
+    anotar("onReady OK");
+    try { anotar("host=" + info.host + " plataforma=" + info.platform); } catch (e) { }
+  });
+  anotar("onReady registrado");
+} catch (e) {
+  anotar("onReady FALLÓ: " + e.message);
+}
 
 try {
   Office.actions.associate("onNewMessageComposeHandler", onNewMessageComposeHandler);
